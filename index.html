@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>100y · The Hundred-Year Planner</title>
+  <meta name="description" content="A retirement planner that makes your money last until 100. Fill in a few numbers and see what you need, how your buckets run down, and how inflation eases as you age. Everything runs in your browser." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-left">
+      <a class="wordmark" href="./">100<span>y</span></a>
+      <p class="tagline">The Hundred-Year Planner</p>
+    </div>
+    <p class="privacy">Runs in your browser · nothing saved, nothing sent</p>
+  </header>
+
+  <main class="layout">
+    <aside class="form-card" aria-label="Plan inputs">
+      <form id="plannerForm" autocomplete="off">
+        <fieldset>
+          <legend>About you</legend>
+
+          <div class="field">
+            <label for="retirementAge">Retire at age</label>
+            <input id="retirementAge" name="retirementAge" type="number" inputmode="numeric" min="0" max="100" step="1" value="50" />
+            <p class="hint" id="retirementHint">&nbsp;</p>
+          </div>
+
+          <details class="fold">
+            <summary>Year of birth <span class="fold-value" id="birthYearSummary">1983</span></summary>
+            <div class="field">
+              <input id="birthYear" name="birthYear" type="number" inputmode="numeric" min="1900" max="2026" step="1" value="1983" aria-label="Year of birth" />
+            </div>
+          </details>
+        </fieldset>
+
+        <fieldset>
+          <legend>Spending</legend>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="monthlyExpenses">Monthly expenses today</label>
+              <select id="currency" name="currency" aria-label="Currency">
+                <option value="INR" selected>₹ INR</option>
+                <option value="USD">$ USD</option>
+                <option value="EUR">€ EUR</option>
+                <option value="GBP">£ GBP</option>
+              </select>
+            </div>
+            <input id="monthlyExpenses" name="monthlyExpenses" type="number" inputmode="numeric" min="0" step="1000" value="100000" />
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Inflation</legend>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="baseInflation">While you're active</label>
+              <output id="baseInflationValue" for="baseInflation">6%</output>
+            </div>
+            <input id="baseInflation" name="baseInflation" type="range" min="2" max="10" step="0.5" value="6" />
+          </div>
+
+          <details class="fold">
+            <summary>Easing with age <span class="fold-value" id="inflationSummary">flat till 70 · 3% by 80</span></summary>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="taperStartAge">Eases from age</label>
+                <input id="taperStartAge" name="taperStartAge" type="number" inputmode="numeric" min="0" max="100" step="1" value="70" />
+              </div>
+              <div class="field">
+                <label for="taperYears">Over years</label>
+                <input id="taperYears" name="taperYears" type="number" inputmode="numeric" min="0" max="40" step="1" value="10" />
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="steadyInflation">Settles down to</label>
+                <output id="steadyInflationValue" for="steadyInflation">3%</output>
+              </div>
+              <input id="steadyInflation" name="steadyInflation" type="range" min="1" max="6" step="0.5" value="3" />
+            </div>
+          </details>
+
+          <p class="hint" id="inflationHint">&nbsp;</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Where the money lives</legend>
+
+          <div class="bucket bucket-1" title="Debt funds - covers the next few years of spending">
+            <div class="label-row">
+              <label for="bucket1Return"><span class="dot"></span>Bucket 1 · soon money</label>
+              <output id="bucket1ReturnValue" for="bucket1Return">6.5%</output>
+            </div>
+            <input id="bucket1Return" name="bucket1Return" type="range" min="5" max="8" step="0.5" value="6.5" />
+          </div>
+
+          <div class="bucket bucket-2" title="Hybrid funds - safer than growth, better than debt">
+            <div class="label-row">
+              <label for="bucket2Return"><span class="dot"></span>Bucket 2 · medium money</label>
+              <output id="bucket2ReturnValue" for="bucket2Return">9%</output>
+            </div>
+            <input id="bucket2Return" name="bucket2Return" type="range" min="7" max="11" step="0.5" value="9" />
+          </div>
+
+          <div class="bucket bucket-3" title="Growth assets - the longest time to recover">
+            <div class="label-row">
+              <label for="bucket3Return"><span class="dot"></span>Bucket 3 · long money</label>
+              <output id="bucket3ReturnValue" for="bucket3Return">11%</output>
+            </div>
+            <input id="bucket3Return" name="bucket3Return" type="range" min="9" max="13" step="0.5" value="11" />
+          </div>
+        </fieldset>
+
+        <div class="form-foot">
+          <details class="fold">
+            <summary>Bucket rules</summary>
+            <div class="field-grid">
+              <div class="field">
+                <label for="bucket1TargetYears">Keep in bucket 1</label>
+                <input id="bucket1TargetYears" name="bucket1TargetYears" type="number" inputmode="numeric" min="0" max="20" step="1" value="5" />
+              </div>
+              <div class="field">
+                <label for="bucket2TargetYears">Keep in bucket 2</label>
+                <input id="bucket2TargetYears" name="bucket2TargetYears" type="number" inputmode="numeric" min="0" max="20" step="1" value="5" />
+              </div>
+              <div class="field">
+                <label for="refillBelowYears">Refill below</label>
+                <input id="refillBelowYears" name="refillBelowYears" type="number" inputmode="numeric" min="0" max="20" step="1" value="3" />
+              </div>
+              <div class="field">
+                <label for="refillToYears">Refill back up to</label>
+                <input id="refillToYears" name="refillToYears" type="number" inputmode="numeric" min="0" max="20" step="1" value="5" />
+              </div>
+            </div>
+            <p class="hint">Values are in years of spending. Bucket 1 is topped up from bucket 2, then bucket 3, whenever it drops below the refill threshold.</p>
+          </details>
+
+          <button type="button" id="resetBtn" class="ghost-button">Reset</button>
+        </div>
+      </form>
+    </aside>
+
+    <section class="dashboard" id="dashboard" aria-live="polite">
+      <div id="warnings" class="warnings" hidden></div>
+
+      <article class="hero card">
+        <p class="eyebrow">The number that matters</p>
+        <p class="hero-label">You need this at retirement</p>
+        <h1 class="hero-number" id="heroCorpus">-</h1>
+        <p class="hero-full" id="heroCorpusFull">&nbsp;</p>
+        <p class="hero-sub" id="heroSub">&nbsp;</p>
+        <div class="chips" id="heroChips"></div>
+      </article>
+
+      <div class="stats">
+        <article class="stat card">
+          <p class="stat-label">Monthly spend at retirement</p>
+          <p class="stat-value" id="statMonthly">-</p>
+          <p class="stat-note" id="statMonthlyNote">&nbsp;</p>
+        </article>
+        <article class="stat card">
+          <p class="stat-label">Total spent from retirement</p>
+          <p class="stat-value" id="statTotal">-</p>
+          <p class="stat-note" id="statTotalNote">&nbsp;</p>
+        </article>
+        <article class="stat card">
+          <p class="stat-label">Bucket 1 seed</p>
+          <p class="stat-value" id="statBucket1">-</p>
+          <p class="stat-note" id="statBucket1Note">&nbsp;</p>
+        </article>
+        <article class="stat card">
+          <p class="stat-label">First bucket refill</p>
+          <p class="stat-value" id="statRefill">-</p>
+          <p class="stat-note" id="statRefillNote">&nbsp;</p>
+        </article>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Plan details">
+        <button class="tab" type="button" role="tab" id="tab-balances" aria-controls="panel-balances" aria-selected="true" data-panel="panel-balances">Balances</button>
+        <button class="tab" type="button" role="tab" id="tab-spending" aria-controls="panel-spending" aria-selected="false" data-panel="panel-spending" tabindex="-1">Spending</button>
+        <button class="tab" type="button" role="tab" id="tab-withdrawals" aria-controls="panel-withdrawals" aria-selected="false" data-panel="panel-withdrawals" tabindex="-1">Buckets</button>
+        <button class="tab" type="button" role="tab" id="tab-table" aria-controls="panel-table" aria-selected="false" data-panel="panel-table" tabindex="-1">Year by year</button>
+      </div>
+
+      <article class="card chart-card tab-panel" id="panel-balances" role="tabpanel" aria-labelledby="tab-balances" tabindex="0">
+        <div class="card-head">
+          <h2>Where the money lives</h2>
+          <p>Balance in each bucket, from retirement to 100</p>
+        </div>
+        <div class="chart-wrap"><canvas id="chartBalances" role="img" aria-label="Bucket balances over time"></canvas></div>
+      </article>
+
+      <article class="card chart-card tab-panel" id="panel-spending" role="tabpanel" aria-labelledby="tab-spending" tabindex="0" hidden>
+        <div class="card-head">
+          <h2>Spending vs inflation</h2>
+          <p>Annual expenses, and the inflation behind them</p>
+        </div>
+        <div class="chart-wrap"><canvas id="chartExpenses" role="img" aria-label="Annual expenses and inflation over time"></canvas></div>
+      </article>
+
+      <article class="card chart-card tab-panel" id="panel-withdrawals" role="tabpanel" aria-labelledby="tab-withdrawals" tabindex="0" hidden>
+        <div class="card-head">
+          <h2>Which bucket pays</h2>
+          <p>Where each year's spending comes from</p>
+        </div>
+        <div class="chart-wrap"><canvas id="chartWithdrawals" role="img" aria-label="Withdrawals by bucket over time"></canvas></div>
+      </article>
+
+      <article class="card table-card tab-panel" id="panel-table" role="tabpanel" aria-labelledby="tab-table" tabindex="0" hidden>
+        <div class="card-head">
+          <h2>Year by year</h2>
+          <p id="tableSub">Expenses, balances and refills for every year of retirement</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Age</th>
+                <th scope="col">Year</th>
+                <th scope="col">Inflation</th>
+                <th scope="col">Spend</th>
+                <th scope="col">B1</th>
+                <th scope="col">B2</th>
+                <th scope="col">B3</th>
+                <th scope="col">Total</th>
+              </tr>
+            </thead>
+            <tbody id="planTableBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <p class="fineprint">
+        An estimate, not financial advice. Returns are assumed flat and expenses annual; real markets zig-zag.
+        Ages are counted in whole years from your year of birth. Nothing here leaves your browser - there is no
+        account, no server, no storage.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>100y · plan for the century, not the decade.</span>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>

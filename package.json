@@ -1,0 +1,11 @@
+{
+  "name": "100y",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Hundred-Year Planner - a no-backend retirement planner that plans your money until age 100.",
+  "scripts": {
+    "test": "node --test",
+    "serve": "python3 -m http.server 4173"
+  }
+}
