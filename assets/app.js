@@ -221,6 +221,7 @@ function createLumpRow(lump = {}) {
   remove.setAttribute('aria-label', 'Remove one-off expense');
   remove.addEventListener('click', () => {
     row.remove();
+    clearHash();
     render();
   });
 
@@ -287,7 +288,6 @@ function render() {
   currentPlan = plan;
 
   persistStateIfEnabled(inputs);
-  writeHashState(inputs);
   if (stressPlan && stressSignature !== signatureOf(inputs)) {
     stressPlan = null;
     stressSignature = null;
@@ -356,7 +356,7 @@ function renderHero(plan) {
   const chips = [];
   if (finite && plan.summary.survives) chips.push(chip(`Money lasts to ${plan.planUntilAge}`));
   else chips.push(chip(`Does not last to ${plan.planUntilAge}`, true));
-  if (plan.legacyAmount > 0) chips.push(chip(`Leaves ${formatMoney(plan.legacyAmount, { compact: true })} at ${plan.planUntilAge}`));
+  if (plan.legacyAmount > 0) chips.push(chip(`Leaves ${formatMoney(plan.legacyAtPlanEnd, { compact: true })} at ${plan.planUntilAge}`));
   if (plan.series.length) {
     chips.push(chip(`${plan.summary.refillCount} bucket refills`));
     chips.push(chip(`Last year's spend: ${formatMoney(plan.summary.lastExpense, { compact: true })}`));
@@ -964,6 +964,15 @@ function writeHashState(inputs) {
   }
 }
 
+function clearHash() {
+  if (!window.location.hash) return;
+  try {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  } catch {
+    /* Ignore - the hash is only a sharing nicety. */
+  }
+}
+
 function stateFromHash() {
   return window.location.hash.startsWith('#p=') ? decodeState(window.location.hash.slice(3)) : null;
 }
@@ -1117,16 +1126,10 @@ function selectStep(stepId) {
     const body = document.getElementById(`${toggle.dataset.step}-body`);
     if (body) body.hidden = !active;
   }
-  for (const button of document.querySelectorAll('.step-nav-btn')) {
-    const active = button.dataset.step === stepId;
-    button.classList.toggle('is-active', active);
-    if (active) button.setAttribute('aria-current', 'step');
-    else button.removeAttribute('aria-current');
-  }
 }
 
 function initSteps() {
-  for (const el of document.querySelectorAll('.step-nav-btn, .step-toggle')) {
+  for (const el of document.querySelectorAll('.step-toggle')) {
     el.addEventListener('click', () => selectStep(el.dataset.step));
   }
 }
@@ -1149,15 +1152,23 @@ function boot() {
   els.rememberPlan.addEventListener('change', render);
   els.form.addEventListener('input', (event) => {
     if (event.target !== els.presetSelect) els.presetSelect.value = 'custom';
+    clearHash();
     render();
   });
-  els.form.addEventListener('change', render);
+  els.form.addEventListener('change', () => {
+    clearHash();
+    render();
+  });
   els.resetBtn.addEventListener('click', () => {
+    clearHash();
     applyDefaultsToForm();
     render();
   });
 
-  els.presetSelect.addEventListener('change', () => applyPreset(els.presetSelect.value));
+  els.presetSelect.addEventListener('change', () => {
+    clearHash();
+    applyPreset(els.presetSelect.value);
+  });
 
   els.addLumpBtn.addEventListener('click', () => {
     const row = createLumpRow();
@@ -1171,6 +1182,8 @@ function boot() {
 
   els.copyLinkBtn.addEventListener('click', async () => {
     const original = els.copyLinkBtn.textContent;
+    // Only put the plan in the URL when the user actually wants a share link.
+    writeHashState(readInputs());
     try {
       await navigator.clipboard.writeText(window.location.href);
       els.copyLinkBtn.textContent = 'Link copied';

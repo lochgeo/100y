@@ -39,12 +39,6 @@
     </div>
 
     <aside class="form-card" aria-label="Plan inputs">
-      <nav class="step-nav" aria-label="Plan steps">
-        <button type="button" class="step-nav-btn is-active" data-step="step-you" aria-current="step"><span class="step-num" aria-hidden="true">1</span>You &amp; goals</button>
-        <button type="button" class="step-nav-btn" data-step="step-money"><span class="step-num" aria-hidden="true">2</span>Money in &amp; out</button>
-        <button type="button" class="step-nav-btn" data-step="step-assumptions"><span class="step-num" aria-hidden="true">3</span>Assumptions</button>
-      </nav>
-
       <form id="plannerForm" autocomplete="off">
         <section class="step-panel" id="step-you" aria-labelledby="step-you-toggle">
           <button type="button" class="step-toggle" id="step-you-toggle" data-step="step-you" aria-controls="step-you-body" aria-expanded="true">
@@ -71,7 +65,7 @@
           <div class="field">
             <label for="legacyAmount">Leave unspent at plan end</label>
             <input id="legacyAmount" name="legacyAmount" type="number" inputmode="numeric" min="0" step="100000" value="0" />
-            <p class="hint">In plan-end money — the corpus keeps at least this much.</p>
+            <p class="hint">In today's money. Converted to plan-end money, so the corpus keeps at least that much in real terms.</p>
           </div>
 
           <details class="fold">

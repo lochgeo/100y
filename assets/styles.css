@@ -744,7 +744,6 @@ tbody td.age {
 /* ---------- footer ---------- */
 
 .fineprint {
-  max-width: 70ch;
   margin: 2px 2px 0;
   font-size: 12px;
   line-height: 1.65;
@@ -787,41 +786,6 @@ tbody td.age {
 
 .mobile-result {
   display: none;
-}
-
-.step-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 16px;
-}
-
-.step-nav-btn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: transparent;
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--muted);
-  cursor: pointer;
-  text-align: left;
-  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
-}
-
-.step-nav-btn:hover {
-  color: var(--ink);
-  border-color: rgba(24, 39, 32, 0.25);
-}
-
-.step-nav-btn.is-active {
-  background: var(--ink);
-  color: #fffdf9;
-  border-color: transparent;
 }
 
 .step-num {
@@ -951,31 +915,6 @@ tbody td.age {
     color: rgba(255, 253, 249, 0.75);
     text-align: right;
   }
-
-  .step-nav {
-    flex-direction: row;
-    overflow-x: auto;
-    position: sticky;
-    top: 64px; /* sits below the sticky mobile result bar */
-    z-index: 20;
-    background: rgba(245, 241, 232, 0.94);
-    padding: 6px 0;
-    scrollbar-width: none;
-  }
-
-  .step-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .step-nav-btn {
-    flex: none;
-    white-space: nowrap;
-    background: rgba(255, 253, 249, 0.7);
-  }
-
-  .step-nav-btn.is-active {
-    background: var(--ink);
-  }
 }
 
 @media (max-width: 860px) {
@@ -985,7 +924,6 @@ tbody td.age {
 }
 
 @media print {
-  .step-nav,
   .mobile-result {
     display: none !important;
   }
@@ -1141,6 +1079,7 @@ tbody td.age {
 
   .form-card {
     position: static;
+    min-width: 0;
     max-height: none;
     overflow: visible;
   }

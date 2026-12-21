@@ -33,8 +33,9 @@ export const DEFAULT_INPUTS = Object.freeze({
   bucket2TargetYears: 5,
   refillBelowYears: 3,
 
-  // Goals: plan until this age, and leave at least legacyAmount (in
-  // plan-end money) unspent there.
+  // Goals: plan until this age, and leave at least legacyAmount unspent
+  // there. legacyAmount is entered in today's money and converted to
+  // plan-end money internally.
   planUntilAge: PLAN_UNTIL_AGE,
   legacyAmount: 0,
 
@@ -115,7 +116,8 @@ function cumulativeFactor(fromAge, toAge, rateAtAge) {
 /**
  * Projected savings at retirement from today's savings plus a monthly
  * amount (in today's money, indexed with expense inflation each year),
- * grown at returnRate. Contributions are added during each year.
+ * grown at returnRate. Contributions are added during each year, and any
+ * lump expenses dated before retirement are paid out of the balance.
  */
 export function projectSavings({
   currentSavings = 0,
@@ -124,6 +126,7 @@ export function projectSavings({
   retirementAge = 0,
   inflationInputs = DEFAULT_INPUTS,
   returnRate = DEFAULT_INPUTS.bucket3Return,
+  lumpExpensesByAge = {},
 } = {}) {
   const startAge = Math.max(0, Math.floor(currentAge));
   const endAge = Math.max(startAge, Math.floor(retirementAge));
@@ -134,6 +137,8 @@ export function projectSavings({
   for (let age = startAge; age < endAge; age++) {
     balance *= 1 + growth;
     balance += monthly * 12 * factor;
+    const lump = Math.max(0, toFiniteNumber(lumpExpensesByAge[age], 0));
+    if (lump > 0) balance = Math.max(0, balance - lump);
     factor *= 1 + expenseInflationAtAge(age, inflationInputs);
   }
   return balance;
@@ -151,9 +156,10 @@ export function requiredMonthlySavings({
   retirementAge = 0,
   inflationInputs = DEFAULT_INPUTS,
   returnRate = DEFAULT_INPUTS.bucket3Return,
+  lumpExpensesByAge = {},
 } = {}) {
   if (!Number.isFinite(targetCorpus)) return Infinity;
-  const params = { currentSavings, currentAge, retirementAge, inflationInputs, returnRate };
+  const params = { currentSavings, currentAge, retirementAge, inflationInputs, returnRate, lumpExpensesByAge };
   if (projectSavings({ ...params, monthlySavings: 0 }) >= targetCorpus) return 0;
   if (Math.floor(retirementAge) <= Math.floor(currentAge)) return Infinity;
 
@@ -475,7 +481,7 @@ export function buildPlan(
     0,
     120,
   );
-  const legacyAmount = Math.max(0, toFiniteNumber(inputs.legacyAmount, DEFAULT_INPUTS.legacyAmount));
+  const legacyToday = Math.max(0, toFiniteNumber(inputs.legacyAmount, DEFAULT_INPUTS.legacyAmount));
   const includePartner = Boolean(inputs.includePartner);
   const partnerBirthYear = Math.round(toFiniteNumber(inputs.partnerBirthYear, DEFAULT_INPUTS.partnerBirthYear));
   const partnerRetirementAge = clamp(
@@ -491,10 +497,16 @@ export function buildPlan(
   const partnerExpenseShare = includePartner
     ? clamp(toFiniteNumber(inputs.partnerExpenseShare, DEFAULT_INPUTS.partnerExpenseShare), 0, 1)
     : 0;
-  const planUntilAge = includePartner ? Math.max(requestedPlanUntilAge, partnerPlanUntilAge) : requestedPlanUntilAge;
-
   const currentAge = clamp(currentYear - birthYear, 0, 120);
   const partnerCurrentAge = clamp(currentYear - partnerBirthYear, 0, 120);
+
+  // Partner ages are the partner's own ages; shift them onto your age axis
+  // so the simulation (which counts your years) applies them at the right time.
+  const partnerAgeOffset = currentAge - partnerCurrentAge;
+  const partnerStartAge = partnerRetirementAge + partnerAgeOffset;
+  const partnerEndAge = partnerPlanUntilAge + partnerAgeOffset;
+  const planUntilAge = includePartner ? Math.max(requestedPlanUntilAge, partnerEndAge) : requestedPlanUntilAge;
+
   const yearsToRetirement = Math.max(0, retirementAge - currentAge);
   const retirementYear = currentYear + yearsToRetirement;
   const alreadyRetired = retirementAge <= currentAge;
@@ -532,6 +544,11 @@ export function buildPlan(
   const bucket1Return = clampRate(toFiniteNumber(inputs.bucket1Return, DEFAULT_INPUTS.bucket1Return), -0.5, 0.5);
   const bucket2Return = clampRate(toFiniteNumber(inputs.bucket2Return, DEFAULT_INPUTS.bucket2Return), -0.5, 0.5);
   const bucket3Return = clampRate(toFiniteNumber(inputs.bucket3Return, DEFAULT_INPUTS.bucket3Return), -0.5, 0.5);
+
+  // Legacy is entered in today's money; convert it to plan-end money so it
+  // keeps its real value at the horizon.
+  const legacyAtPlanEnd =
+    legacyToday * cumulativeFactor(currentAge, planUntilAge, (age) => expenseInflationAtAge(age, inflationInputs));
 
   if (clampedAny) {
     warnings.push('Some inflation or return assumptions were outside a sane range and were clamped to fit.');
@@ -581,11 +598,12 @@ export function buildPlan(
     const amountToday = Math.max(0, toFiniteNumber(lump.amount, 0));
     const ageValue = toFiniteNumber(lump.age, NaN);
     if (!Number.isFinite(ageValue) || amountToday <= 0) continue;
-    const age = clamp(Math.round(ageValue), 0, 120);
-    if (age < currentAge && !pastLumpWarned) {
+    const requestedAge = clamp(Math.round(ageValue), 0, 120);
+    if (requestedAge < currentAge && !pastLumpWarned) {
       warnings.push('A one-off expense is dated before your current age, so it is treated as happening now.');
       pastLumpWarned = true;
     }
+    const age = Math.max(currentAge, requestedAge);
     const factor = age > currentAge ? cumulativeFactor(currentAge, age, (a) => expenseInflationAtAge(a, inflationInputs)) : 1;
     lumpExpensesByAge[age] = (lumpExpensesByAge[age] ?? 0) + amountToday * factor;
   }
@@ -595,7 +613,7 @@ export function buildPlan(
     startYear: retirementYear,
     expenseAtRetirement,
     planUntilAge,
-    legacyAmount,
+    legacyAmount: legacyAtPlanEnd,
     bucket1Return,
     bucket2Return,
     bucket3Return,
@@ -608,8 +626,8 @@ export function buildPlan(
     incomeEndAge,
     lumpExpensesByAge,
     partnerExpenseShare,
-    partnerStartAge: partnerRetirementAge,
-    partnerEndAge: partnerPlanUntilAge,
+    partnerStartAge,
+    partnerEndAge,
   };
 
   const required = requiredCorpus(config);
@@ -628,6 +646,7 @@ export function buildPlan(
     retirementAge: config.retirementAge,
     inflationInputs,
     returnRate: bucket3Return,
+    lumpExpensesByAge,
   });
   const accumulationGap = Number.isFinite(required) ? required - projectedCorpusAtRetirement : Infinity;
   const monthlySavingsNeeded = requiredMonthlySavings({
@@ -637,6 +656,7 @@ export function buildPlan(
     retirementAge: config.retirementAge,
     inflationInputs,
     returnRate: bucket3Return,
+    lumpExpensesByAge,
   });
 
   let stress = null;
@@ -674,7 +694,8 @@ export function buildPlan(
     alreadyRetired,
     planUntilAge,
     requestedPlanUntilAge,
-    legacyAmount,
+    legacyAmount: legacyToday,
+    legacyAtPlanEnd,
     includePartner,
     partnerCurrentAge,
     partnerRetirementAge,

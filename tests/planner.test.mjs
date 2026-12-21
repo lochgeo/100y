@@ -202,11 +202,13 @@ test('plan-until age shortens the drawdown and reduces the corpus', () => {
   assert.ok(to90.requiredCorpus < plan().requiredCorpus);
 });
 
-test('legacy amount is left unspent at the plan end', () => {
-  const legacy = 10_000_000;
-  const p = plan({ legacyAmount: legacy });
-  assert.ok(p.summary.finalBalance >= legacy);
-  assert.ok(p.summary.finalBalance < legacy + p.expenseAtRetirement);
+test('legacy amount is entered in today\'s money and left unspent at the plan end', () => {
+  const legacyToday = 10_000_000;
+  const p = plan({ legacyAmount: legacyToday });
+  assert.equal(p.legacyAmount, legacyToday);
+  assert.ok(p.legacyAtPlanEnd > legacyToday, 'plan-end equivalent is inflated');
+  assert.ok(p.summary.finalBalance >= p.legacyAtPlanEnd - 1e-6);
+  assert.ok(p.summary.finalBalance < p.legacyAtPlanEnd + p.expenseAtRetirement);
   assert.ok(p.requiredCorpus > plan().requiredCorpus);
 });
 
@@ -232,20 +234,39 @@ test('one-off expenses are inflated to their age and funded', () => {
   assert.ok(withLump.requiredCorpus > plan().requiredCorpus);
 });
 
-test('partner steps up spending from their retirement and can extend the horizon', () => {
+test('partner ages are shifted onto your age axis', () => {
   const withPartner = plan({
     includePartner: true,
-    partnerBirthYear: 1980,
-    partnerRetirementAge: 55,
-    partnerPlanUntilAge: 105,
+    partnerBirthYear: 1982, // two years younger
+    partnerRetirementAge: 55, // = your age 57
+    partnerPlanUntilAge: 105, // = your age 107
     partnerExpenseShare: 0.5,
   });
-  assert.equal(withPartner.planUntilAge, 105);
-  assert.equal(withPartner.series.at(-1).age, 104);
+  assert.equal(withPartner.currentAge, 46);
+  assert.equal(withPartner.partnerCurrentAge, 44);
+  assert.equal(withPartner.planUntilAge, 107);
+  assert.equal(withPartner.series.at(-1).age, 106);
+
   const at54 = withPartner.series.find((row) => row.age === 54);
   const at55 = withPartner.series.find((row) => row.age === 55);
-  // 6% inflation to age 55, then the 50% partner step.
-  assert.ok(Math.abs(at55.expense / at54.expense - 1.06 * 1.5) < 1e-9);
+  const at56 = withPartner.series.find((row) => row.age === 56);
+  const at57 = withPartner.series.find((row) => row.age === 57);
+  // Partner share starts when *they* retire (your age 57), not at 55.
+  assert.ok(Math.abs(at55.expense / at54.expense - 1.06) < 1e-9);
+  assert.ok(Math.abs(at57.expense / at56.expense - 1.06 * 1.5) < 1e-9);
+});
+
+test('one-off expenses before retirement reduce projected savings', () => {
+  const base = plan({ currentSavings: 5_000_000, monthlySavings: 50000 });
+  const withLump = plan({
+    currentSavings: 5_000_000,
+    monthlySavings: 50000,
+    lumpExpenses: [{ age: 47, amount: 2_000_000 }],
+  });
+  assert.ok(withLump.projectedCorpusAtRetirement < base.projectedCorpusAtRetirement);
+  assert.ok(withLump.requiredMonthlySavings > base.requiredMonthlySavings);
+  // A pre-retirement one-off shifts savings, not the corpus needed at retirement.
+  assert.equal(Math.round(withLump.requiredCorpus), Math.round(base.requiredCorpus));
 });
 
 test('savings projection and required monthly saving close the gap', () => {
