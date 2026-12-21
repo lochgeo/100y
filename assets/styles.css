@@ -227,6 +227,11 @@ select:focus {
   box-shadow: 0 0 0 3px rgba(31, 92, 71, 0.12);
 }
 
+input[type='number'][aria-invalid='true'] {
+  border-color: rgba(178, 84, 44, 0.6);
+  box-shadow: 0 0 0 3px rgba(178, 84, 44, 0.12);
+}
+
 select {
   width: auto;
   padding: 4px 8px;
@@ -752,6 +757,149 @@ tbody td.age {
   padding: 0 24px 40px;
   font-size: 12px;
   color: var(--muted);
+}
+
+/* ---------- features ---------- */
+
+.preset-field select {
+  width: 100%;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.check-row input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.remember-row {
+  margin-top: 12px;
+  color: var(--muted);
+}
+
+.lump-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.lump-remove {
+  padding: 6px 10px;
+}
+
+.savings-card {
+  padding: 18px 20px;
+  border-color: rgba(31, 92, 71, 0.25);
+  background: linear-gradient(135deg, #fffdf9 0%, #eef4ee 100%);
+}
+
+.savings-card.is-short {
+  border-color: rgba(178, 84, 44, 0.35);
+  background: linear-gradient(135deg, #fffdf9 0%, #faf0e6 100%);
+}
+
+.savings-card .eyebrow {
+  margin-bottom: 6px;
+}
+
+.savings-text {
+  margin: 0;
+  font-size: 14px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scenario-card {
+  padding: 20px;
+}
+
+.scenario-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.scenario-row:first-child {
+  border-top: 0;
+}
+
+.scenario-row strong {
+  font-family: var(--serif);
+  font-size: 15px;
+}
+
+.scenario-row .ghost-button {
+  margin-left: auto;
+}
+
+.stress-summary {
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
+
+/* ---------- print ---------- */
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .site-header .privacy,
+  .form-card,
+  .tabs,
+  .actions,
+  #runStressBtn,
+  .tab-panel[hidden] .card-head label {
+    display: none !important;
+  }
+
+  .site-header,
+  .layout,
+  .site-footer {
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .layout {
+    display: block;
+  }
+
+  .dashboard {
+    gap: 12px;
+  }
+
+  .tab-panel[hidden] {
+    display: block !important;
+  }
+
+  .chart-wrap {
+    height: 220px;
+  }
+
+  .table-wrap {
+    max-height: none;
+    overflow: visible;
+  }
 }
 
 /* ---------- responsive ---------- */

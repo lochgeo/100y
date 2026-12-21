@@ -17,12 +17,23 @@
       <a class="wordmark" href="./">100<span>y</span></a>
       <p class="tagline">The Hundred-Year Planner</p>
     </div>
-    <p class="privacy">Runs in your browser · nothing saved, nothing sent</p>
+    <p class="privacy">Runs in your browser · no account, no server</p>
   </header>
 
   <main class="layout">
     <aside class="form-card" aria-label="Plan inputs">
       <form id="plannerForm" autocomplete="off">
+        <div class="field preset-field">
+          <label for="presetSelect">Load a preset</label>
+          <select id="presetSelect" name="presetSelect">
+            <option value="custom" selected>Custom</option>
+            <option value="india">India</option>
+            <option value="united-states">United States</option>
+            <option value="eurozone">Eurozone</option>
+            <option value="united-kingdom">United Kingdom</option>
+          </select>
+        </div>
+
         <fieldset>
           <legend>About you</legend>
 
@@ -32,11 +43,46 @@
             <p class="hint" id="retirementHint">&nbsp;</p>
           </div>
 
+          <div class="field">
+            <label for="planUntilAge">Plan until age</label>
+            <input id="planUntilAge" name="planUntilAge" type="number" inputmode="numeric" min="50" max="120" step="1" value="100" />
+          </div>
+
+          <div class="field">
+            <label for="legacyAmount">Leave unspent at plan end</label>
+            <input id="legacyAmount" name="legacyAmount" type="number" inputmode="numeric" min="0" step="100000" value="0" />
+            <p class="hint">In plan-end money — the corpus keeps at least this much.</p>
+          </div>
+
           <details class="fold">
             <summary>Year of birth <span class="fold-value" id="birthYearSummary">1983</span></summary>
             <div class="field">
-              <input id="birthYear" name="birthYear" type="number" inputmode="numeric" min="1900" max="2026" step="1" value="1983" aria-label="Year of birth" />
+              <input id="birthYear" name="birthYear" type="number" inputmode="numeric" min="1900" step="1" value="1983" aria-label="Year of birth" />
             </div>
+          </details>
+
+          <details class="fold">
+            <summary>Partner <span class="fold-value" id="partnerSummary">not included</span></summary>
+            <label class="check-row"><input type="checkbox" id="includePartner" name="includePartner" /> Include a partner in this plan</label>
+            <div class="field-grid" style="margin-top: 12px">
+              <div class="field">
+                <label for="partnerBirthYear">Partner born</label>
+                <input id="partnerBirthYear" name="partnerBirthYear" type="number" inputmode="numeric" min="1900" step="1" value="1983" />
+              </div>
+              <div class="field">
+                <label for="partnerRetirementAge">Partner retires</label>
+                <input id="partnerRetirementAge" name="partnerRetirementAge" type="number" inputmode="numeric" min="0" max="120" step="1" value="50" />
+              </div>
+              <div class="field">
+                <label for="partnerPlanUntilAge">Partner plan until</label>
+                <input id="partnerPlanUntilAge" name="partnerPlanUntilAge" type="number" inputmode="numeric" min="50" max="120" step="1" value="100" />
+              </div>
+              <div class="field">
+                <label for="partnerExpenseShare">Adds spending (%)</label>
+                <input id="partnerExpenseShare" name="partnerExpenseShare" type="number" inputmode="numeric" min="0" max="100" step="10" value="50" />
+              </div>
+            </div>
+            <p class="hint">From your partner's retirement age until their plan-until age, household spending rises by their share, and the plan runs to the later plan-until age. Inflation easing still follows your age.</p>
           </details>
         </fieldset>
 
@@ -54,6 +100,50 @@
               </select>
             </div>
             <input id="monthlyExpenses" name="monthlyExpenses" type="number" inputmode="numeric" min="0" step="1000" value="100000" />
+            <p class="hint">Switching currency converts the amount at a rounded indicative rate — fine-tune the number afterwards.</p>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Saving up to retirement</legend>
+
+          <div class="field">
+            <label for="currentSavings">Savings today</label>
+            <input id="currentSavings" name="currentSavings" type="number" inputmode="numeric" min="0" step="10000" value="0" />
+          </div>
+
+          <div class="field">
+            <label for="monthlySavings">Monthly saving today</label>
+            <input id="monthlySavings" name="monthlySavings" type="number" inputmode="numeric" min="0" step="1000" value="0" />
+            <p class="hint">Rises with inflation (constant in today's money) and grows at the bucket 3 return before retirement.</p>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Other income &amp; one-offs</legend>
+
+          <div class="field">
+            <label for="otherMonthlyIncome">Monthly income in retirement, today</label>
+            <input id="otherMonthlyIncome" name="otherMonthlyIncome" type="number" inputmode="numeric" min="0" step="1000" value="0" />
+            <p class="hint">Pension, rent or similar — in today's money, indexed with inflation.</p>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="incomeStartAge">From age</label>
+              <input id="incomeStartAge" name="incomeStartAge" type="number" inputmode="numeric" min="0" max="120" step="1" value="65" />
+            </div>
+            <div class="field">
+              <label for="incomeEndAge">Until age</label>
+              <input id="incomeEndAge" name="incomeEndAge" type="number" inputmode="numeric" min="0" max="120" step="1" value="85" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>One-off expenses</label>
+            <div id="lumpList"></div>
+            <button type="button" id="addLumpBtn" class="ghost-button">Add one-off expense</button>
+            <p class="hint">Amount in today's money, spent at that age — a home repair, wedding, medical bill.</p>
           </div>
         </fieldset>
 
@@ -89,6 +179,18 @@
               </div>
               <input id="steadyInflation" name="steadyInflation" type="range" min="1" max="6" step="0.5" value="3" />
             </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="healthcareStartAge">Healthcare years from</label>
+                <input id="healthcareStartAge" name="healthcareStartAge" type="number" inputmode="numeric" min="0" max="120" step="1" value="80" />
+              </div>
+              <div class="field">
+                <label for="healthcareExtraInflation">Extra inflation (%)</label>
+                <input id="healthcareExtraInflation" name="healthcareExtraInflation" type="number" inputmode="numeric" min="0" max="20" step="0.5" value="0" />
+              </div>
+            </div>
+            <p class="hint">Healthcare proxy: from that age, all spending inflates this many points faster.</p>
           </details>
 
           <p class="hint" id="inflationHint">&nbsp;</p>
@@ -138,16 +240,14 @@
                 <label for="refillBelowYears">Refill below</label>
                 <input id="refillBelowYears" name="refillBelowYears" type="number" inputmode="numeric" min="0" max="20" step="1" value="3" />
               </div>
-              <div class="field">
-                <label for="refillToYears">Refill back up to</label>
-                <input id="refillToYears" name="refillToYears" type="number" inputmode="numeric" min="0" max="20" step="1" value="5" />
-              </div>
             </div>
-            <p class="hint">Values are in years of spending. Bucket 1 is topped up from bucket 2, then bucket 3, whenever it drops below the refill threshold.</p>
+            <p class="hint">Values are in years of spending. Each bucket is kept at its target amount — at retirement, and whenever it drops below the refill threshold it is topped back up to that target (bucket 1 from bucket 2, then bucket 3; bucket 2 from bucket 3).</p>
           </details>
 
           <button type="button" id="resetBtn" class="ghost-button">Reset</button>
         </div>
+
+        <label class="check-row remember-row"><input type="checkbox" id="rememberPlan" name="rememberPlan" /> Remember this plan on this device (stored only in this browser)</label>
       </form>
     </aside>
 
@@ -161,6 +261,11 @@
         <p class="hero-full" id="heroCorpusFull">&nbsp;</p>
         <p class="hero-sub" id="heroSub">&nbsp;</p>
         <div class="chips" id="heroChips"></div>
+      </article>
+
+      <article class="card savings-card" id="savingsBanner" hidden>
+        <p class="eyebrow">Saving up</p>
+        <p class="savings-text" id="savingsText"></p>
       </article>
 
       <div class="stats">
@@ -186,17 +291,34 @@
         </article>
       </div>
 
+      <div class="actions">
+        <button type="button" id="copyLinkBtn" class="ghost-button">Copy share link</button>
+        <button type="button" id="downloadCsvBtn" class="ghost-button">Download CSV</button>
+        <button type="button" id="saveScenarioBtn" class="ghost-button">Save scenario</button>
+        <button type="button" id="printBtn" class="ghost-button">Print plan</button>
+      </div>
+
+      <article class="card scenario-card" id="scenarioCard" hidden>
+        <div class="card-head">
+          <h2>Scenarios compared</h2>
+          <p id="scenarioSub">Snapshots of the corpus each saved scenario needs.</p>
+        </div>
+        <div id="scenarioList" class="scenario-list"></div>
+      </article>
+
       <div class="tabs" role="tablist" aria-label="Plan details">
         <button class="tab" type="button" role="tab" id="tab-balances" aria-controls="panel-balances" aria-selected="true" data-panel="panel-balances">Balances</button>
         <button class="tab" type="button" role="tab" id="tab-spending" aria-controls="panel-spending" aria-selected="false" data-panel="panel-spending" tabindex="-1">Spending</button>
         <button class="tab" type="button" role="tab" id="tab-withdrawals" aria-controls="panel-withdrawals" aria-selected="false" data-panel="panel-withdrawals" tabindex="-1">Buckets</button>
         <button class="tab" type="button" role="tab" id="tab-table" aria-controls="panel-table" aria-selected="false" data-panel="panel-table" tabindex="-1">Year by year</button>
+        <button class="tab" type="button" role="tab" id="tab-stress" aria-controls="panel-stress" aria-selected="false" data-panel="panel-stress" tabindex="-1">Stress test</button>
       </div>
 
       <article class="card chart-card tab-panel" id="panel-balances" role="tabpanel" aria-labelledby="tab-balances" tabindex="0">
         <div class="card-head">
           <h2>Where the money lives</h2>
-          <p>Balance in each bucket, from retirement to 100</p>
+          <p>Balance in each bucket, from retirement to your plan-until age</p>
+          <label class="check-row"><input type="checkbox" id="realTerms" /> Show in retirement-year money (inflation removed)</label>
         </div>
         <div class="chart-wrap"><canvas id="chartBalances" role="img" aria-label="Bucket balances over time"></canvas></div>
       </article>
@@ -230,6 +352,8 @@
                 <th scope="col">Year</th>
                 <th scope="col">Inflation</th>
                 <th scope="col">Spend</th>
+                <th scope="col">One-off</th>
+                <th scope="col">Income</th>
                 <th scope="col">B1</th>
                 <th scope="col">B2</th>
                 <th scope="col">B3</th>
@@ -241,10 +365,26 @@
         </div>
       </article>
 
+      <article class="card chart-card tab-panel" id="panel-stress" role="tabpanel" aria-labelledby="tab-stress" tabindex="0" hidden>
+        <div class="card-head">
+          <h2>Stress test</h2>
+          <p>Same needed corpus, but returns zig-zag every year (seeded, so reruns agree)</p>
+        </div>
+        <button type="button" id="runStressBtn" class="ghost-button">Run 200 simulations</button>
+        <p class="hint" id="stressStatus">Runs the current plan 200 times with yearly volatility of 2% / 7% / 16% on buckets 1 / 2 / 3, and reports how often the money still lasts.</p>
+        <div id="stressResults" hidden>
+          <p class="stress-summary" id="stressSummary"></p>
+          <p class="hint" id="stressCompare"></p>
+          <div class="chart-wrap"><canvas id="chartStress" role="img" aria-label="Monte Carlo balance percentiles over time"></canvas></div>
+          <p class="hint">Band shows the 10th–90th percentile total balance across simulations; the middle line is the median.</p>
+        </div>
+      </article>
+
       <p class="fineprint">
-        An estimate, not financial advice. Returns are assumed flat and expenses annual; real markets zig-zag.
-        Ages are counted in whole years from your year of birth. Nothing here leaves your browser - there is no
-        account, no server, no storage.
+        An estimate, not financial advice. Returns are assumed flat and expenses annual; real markets zig-zag
+        (see the Stress test tab). Ages are counted in whole years from your year of birth. Tax and fund fees
+        are not modelled. Nothing is sent to a server: your plan lives in this page, in a share link only if you
+        copy one, and — only if you tick “Remember” — in this browser alone.
       </p>
     </section>
   </main>

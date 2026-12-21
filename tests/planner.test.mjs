@@ -5,7 +5,10 @@ import {
   DEFAULT_INPUTS,
   PLAN_UNTIL_AGE,
   buildPlan,
+  expenseInflationAtAge,
   inflationAtAge,
+  monteCarloPlan,
+  projectSavings,
   requiredCorpus,
   simulateDrawdown,
 } from '../assets/planner.js';
@@ -60,7 +63,6 @@ test('the required corpus survives, and a little less does not', () => {
     bucket1TargetYears: 5,
     bucket2TargetYears: 5,
     refillBelowYears: 3,
-    refillToYears: 5,
     inflationInputs: p.inflationInputs,
   };
   assert.equal(simulateDrawdown(p.requiredCorpus * 0.9, config).survives, false);
@@ -78,7 +80,6 @@ test('required corpus is minimal within a tight tolerance', () => {
     bucket1TargetYears: 5,
     bucket2TargetYears: 5,
     refillBelowYears: 3,
-    refillToYears: 5,
     inflationInputs: p.inflationInputs,
   };
   const again = requiredCorpus(config);
@@ -138,4 +139,147 @@ test('longer retirement needs more, retiring at 100 needs nothing', () => {
 
   const retireAt100 = plan({ retirementAge: 100 });
   assert.equal(retireAt100.series.length, 0);
+});
+
+test('today\'s-money equivalent deflates by the actual tapered inflation', () => {
+  // Taper starts at 45, before retirement at 50, so the rates applied
+  // between now (43) and retirement are below the 6% base rate.
+  const p = plan({ taperStartAge: 45, taperYears: 10 });
+  let factor = 1;
+  for (let age = p.currentAge; age < p.retirementAge; age++) {
+    factor *= 1 + inflationAtAge(age, p.inflationInputs);
+  }
+  assert.ok(Math.abs(p.todayMoneyEquivalent - p.requiredCorpus / factor) < 1);
+  const flatBase = p.requiredCorpus / 1.06 ** p.yearsToRetirement;
+  assert.ok(Math.abs(p.todayMoneyEquivalent - flatBase) / flatBase > 0.001, 'must differ from flat-base deflation');
+});
+
+test('bucket targets are the refill targets for both buckets', () => {
+  const config = {
+    retirementAge: 50,
+    expenseAtRetirement: 100,
+    bucket1Return: 0,
+    bucket2Return: 0,
+    bucket3Return: 0,
+    bucket1TargetYears: 2,
+    bucket2TargetYears: 4,
+    refillBelowYears: 1,
+    inflationInputs: { baseInflation: 0, steadyInflation: 0, taperStartAge: 70, taperYears: 10 },
+  };
+  const run = simulateDrawdown(100000, config);
+  assert.equal(run.survives, true);
+
+  const b1Refill = run.series.find((row) => row.refills.some((r) => r.to === 'bucket1'));
+  assert.ok(b1Refill, 'bucket 1 should be refilled');
+  assert.equal(b1Refill.balances.bucket1, 2 * 100);
+
+  const b2Refill = run.series.find((row) => row.refills.some((r) => r.to === 'bucket2'));
+  assert.ok(b2Refill, 'bucket 2 should be refilled from bucket 3');
+  assert.equal(b2Refill.balances.bucket2, 4 * 100);
+});
+
+test('out-of-range rates are clamped, inconsistent rules warn', () => {
+  const clamped = plan({ baseInflation: 2, bucket3Return: 5 });
+  assert.equal(clamped.inflationInputs.baseInflation, 0.5);
+  assert.ok(clamped.warnings.some((w) => w.includes('clamped')), `expected clamp warning, got: ${clamped.warnings}`);
+
+  const odd = plan({
+    baseInflation: 0.03,
+    steadyInflation: 0.08,
+    bucket1Return: 0.11,
+    refillBelowYears: 6,
+  });
+  assert.ok(odd.warnings.some((w) => w.includes('ends higher')), `expected steady>base warning, got: ${odd.warnings}`);
+  assert.ok(odd.warnings.some((w) => w.includes('out of order')), `expected bucket-order warning, got: ${odd.warnings}`);
+  assert.ok(odd.warnings.some((w) => w.includes('refill threshold')), `expected refill-threshold warning, got: ${odd.warnings}`);
+});
+
+test('plan-until age shortens the drawdown and reduces the corpus', () => {
+  const to90 = plan({ planUntilAge: 90 });
+  assert.equal(to90.planUntilAge, 90);
+  assert.equal(to90.series.length, 90 - 50);
+  assert.equal(to90.series.at(-1).age, 89);
+  assert.ok(to90.requiredCorpus < plan().requiredCorpus);
+});
+
+test('legacy amount is left unspent at the plan end', () => {
+  const legacy = 10_000_000;
+  const p = plan({ legacyAmount: legacy });
+  assert.ok(p.summary.finalBalance >= legacy);
+  assert.ok(p.summary.finalBalance < legacy + p.expenseAtRetirement);
+  assert.ok(p.requiredCorpus > plan().requiredCorpus);
+});
+
+test('healthcare proxy raises late-life inflation and the corpus', () => {
+  const inputs = { baseInflation: 0.06, steadyInflation: 0.03, taperStartAge: 70, taperYears: 10, healthcareExtraInflation: 0.03, healthcareStartAge: 80 };
+  assert.ok(Math.abs(expenseInflationAtAge(80, inputs) - (0.03 + 0.03)) < 1e-12);
+  assert.ok(Math.abs(expenseInflationAtAge(79, inputs) - inflationAtAge(79, inputs)) < 1e-12);
+  const withHealth = plan({ healthcareExtraInflation: 0.03, healthcareStartAge: 80 });
+  assert.ok(withHealth.requiredCorpus > plan().requiredCorpus);
+});
+
+test('other income offsets expenses during its window', () => {
+  const withIncome = plan({ otherMonthlyIncome: 20000, incomeStartAge: 50, incomeEndAge: 100 });
+  const expectedAnnual = 20000 * 12 * 1.06 ** 7;
+  assert.ok(Math.abs(withIncome.series[0].income - expectedAnnual) < 1);
+  assert.ok(withIncome.requiredCorpus < plan().requiredCorpus);
+});
+
+test('one-off expenses are inflated to their age and funded', () => {
+  const withLump = plan({ lumpExpenses: [{ age: 60, amount: 500000 }] });
+  const row60 = withLump.series.find((row) => row.age === 60);
+  assert.ok(Math.abs(row60.lumpExpense - 500000 * 1.06 ** 17) < 500);
+  assert.ok(withLump.requiredCorpus > plan().requiredCorpus);
+});
+
+test('partner steps up spending from their retirement and can extend the horizon', () => {
+  const withPartner = plan({
+    includePartner: true,
+    partnerBirthYear: 1983,
+    partnerRetirementAge: 55,
+    partnerPlanUntilAge: 105,
+    partnerExpenseShare: 0.5,
+  });
+  assert.equal(withPartner.planUntilAge, 105);
+  assert.equal(withPartner.series.at(-1).age, 104);
+  const at54 = withPartner.series.find((row) => row.age === 54);
+  const at55 = withPartner.series.find((row) => row.age === 55);
+  // 6% inflation to age 55, then the 50% partner step.
+  assert.ok(Math.abs(at55.expense / at54.expense - 1.06 * 1.5) < 1e-9);
+});
+
+test('savings projection and required monthly saving close the gap', () => {
+  const base = plan();
+  assert.equal(base.projectedCorpusAtRetirement, 0);
+  assert.ok(base.requiredMonthlySavings > 0);
+
+  const funded = plan({ monthlySavings: base.requiredMonthlySavings });
+  assert.ok(funded.projectedCorpusAtRetirement >= funded.requiredCorpus - 1);
+  assert.ok(funded.accumulationGap <= 1);
+
+  const direct = projectSavings({
+    currentSavings: 1000,
+    monthlySavings: 0,
+    currentAge: 43,
+    retirementAge: 43,
+    inflationInputs: base.inflationInputs,
+    returnRate: 0.1,
+  });
+  assert.equal(direct, 1000);
+});
+
+test('Monte Carlo is seeded-reproducible with ordered bands', () => {
+  const base = plan();
+  const config = { ...base.simulationConfig, corpus: base.requiredCorpus };
+  const first = monteCarloPlan(config, { simulations: 40, seed: 7 });
+  const second = monteCarloPlan(config, { simulations: 40, seed: 7 });
+  assert.deepEqual(first, second);
+  assert.ok(first.successRate >= 0 && first.successRate <= 1);
+  assert.equal(first.bands.length, 50);
+  for (const band of first.bands) {
+    assert.ok(band.p10 <= band.p50 && band.p50 <= band.p90);
+  }
+
+  const withStress = buildPlan({ ...DEFAULT_INPUTS }, { currentYear: CURRENT_YEAR, withMonteCarlo: true, monteCarloSimulations: 20 });
+  assert.ok(withStress.stress.allGrowthCorpus < withStress.stress.bucketCorpus, 'all-growth needs less in a flat-return world');
 });
