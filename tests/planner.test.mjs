@@ -30,14 +30,14 @@ test('inflation stays flat, then tapers down to the steady rate', () => {
 
 test('ages and retirement year come from the birth year', () => {
   const p = plan();
-  assert.equal(p.currentAge, 43);
-  assert.equal(p.yearsToRetirement, 7);
-  assert.equal(p.retirementYear, 2033);
+  assert.equal(p.currentAge, 46);
+  assert.equal(p.yearsToRetirement, 4);
+  assert.equal(p.retirementYear, 2030);
 });
 
 test('expenses at retirement are today\'s expenses inflated year by year', () => {
   const p = plan();
-  const expected = 100000 * 12 * 1.06 ** 7;
+  const expected = 100000 * 12 * 1.06 ** 4;
   assert.ok(Math.abs(p.expenseAtRetirement - expected) < 1);
 });
 
@@ -143,7 +143,7 @@ test('longer retirement needs more, retiring at 100 needs nothing', () => {
 
 test('today\'s-money equivalent deflates by the actual tapered inflation', () => {
   // Taper starts at 45, before retirement at 50, so the rates applied
-  // between now (43) and retirement are below the 6% base rate.
+  // between now (46) and retirement are below the 6% base rate.
   const p = plan({ taperStartAge: 45, taperYears: 10 });
   let factor = 1;
   for (let age = p.currentAge; age < p.retirementAge; age++) {
@@ -220,7 +220,7 @@ test('healthcare proxy raises late-life inflation and the corpus', () => {
 
 test('other income offsets expenses during its window', () => {
   const withIncome = plan({ otherMonthlyIncome: 20000, incomeStartAge: 50, incomeEndAge: 100 });
-  const expectedAnnual = 20000 * 12 * 1.06 ** 7;
+  const expectedAnnual = 20000 * 12 * 1.06 ** 4;
   assert.ok(Math.abs(withIncome.series[0].income - expectedAnnual) < 1);
   assert.ok(withIncome.requiredCorpus < plan().requiredCorpus);
 });
@@ -228,14 +228,14 @@ test('other income offsets expenses during its window', () => {
 test('one-off expenses are inflated to their age and funded', () => {
   const withLump = plan({ lumpExpenses: [{ age: 60, amount: 500000 }] });
   const row60 = withLump.series.find((row) => row.age === 60);
-  assert.ok(Math.abs(row60.lumpExpense - 500000 * 1.06 ** 17) < 500);
+  assert.ok(Math.abs(row60.lumpExpense - 500000 * 1.06 ** 14) < 500);
   assert.ok(withLump.requiredCorpus > plan().requiredCorpus);
 });
 
 test('partner steps up spending from their retirement and can extend the horizon', () => {
   const withPartner = plan({
     includePartner: true,
-    partnerBirthYear: 1983,
+    partnerBirthYear: 1980,
     partnerRetirementAge: 55,
     partnerPlanUntilAge: 105,
     partnerExpenseShare: 0.5,

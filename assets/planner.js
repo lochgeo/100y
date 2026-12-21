@@ -10,7 +10,7 @@
 export const PLAN_UNTIL_AGE = 100;
 
 export const DEFAULT_INPUTS = Object.freeze({
-  birthYear: 1983,
+  birthYear: 1980,
   retirementAge: 50,
   monthlyExpenses: 100000,
 
@@ -62,7 +62,7 @@ export const DEFAULT_INPUTS = Object.freeze({
   // household spending is multiplied by (1 + partnerExpenseShare) and the
   // household plan runs to the later of the two plan-until ages.
   includePartner: false,
-  partnerBirthYear: 1983,
+  partnerBirthYear: 1980,
   partnerRetirementAge: 50,
   partnerPlanUntilAge: PLAN_UNTIL_AGE,
   partnerExpenseShare: 0.5,
