@@ -761,8 +761,238 @@ tbody td.age {
 
 /* ---------- features ---------- */
 
+.header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.preset-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preset-field label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
 .preset-field select {
+  background: rgba(255, 253, 249, 0.65);
+}
+
+.mobile-result {
+  display: none;
+}
+
+.step-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.step-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: left;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.step-nav-btn:hover {
+  color: var(--ink);
+  border-color: rgba(24, 39, 32, 0.25);
+}
+
+.step-nav-btn.is-active {
+  background: var(--ink);
+  color: #fffdf9;
+  border-color: transparent;
+}
+
+.step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+}
+
+.step-panel {
+  border-top: 1px dashed var(--line);
+  padding: 14px 0 6px;
+}
+
+.step-toggle {
   width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  padding: 2px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.step-toggle[aria-expanded='true'] .step-num {
+  background: var(--green);
+  color: #fff;
+  border-color: transparent;
+}
+
+.step-toggle-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.step-title {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.step-summary {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.step-edit {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+  flex: none;
+}
+
+.step-body {
+  padding-top: 12px;
+}
+
+.step-subhead {
+  margin: 18px 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.step-body > .step-subhead:first-child {
+  margin-top: 0;
+}
+
+.utility-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.actions .remember-row {
+  margin-left: auto;
+  margin-top: 0;
+}
+
+@media (max-width: 1080px) {
+  .mobile-result {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 10px;
+    z-index: 30;
+    background: var(--ink);
+    color: #fffdf9;
+    border-radius: 14px;
+    padding: 11px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .mobile-corpus {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .mobile-note {
+    font-size: 12px;
+    color: rgba(255, 253, 249, 0.75);
+    text-align: right;
+  }
+
+  .step-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    position: sticky;
+    top: 64px; /* sits below the sticky mobile result bar */
+    z-index: 20;
+    background: rgba(245, 241, 232, 0.94);
+    padding: 6px 0;
+    scrollbar-width: none;
+  }
+
+  .step-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .step-nav-btn {
+    flex: none;
+    white-space: nowrap;
+    background: rgba(255, 253, 249, 0.7);
+  }
+
+  .step-nav-btn.is-active {
+    background: var(--ink);
+  }
+}
+
+@media (max-width: 860px) {
+  .header-right {
+    justify-content: flex-start;
+  }
+}
+
+@media print {
+  .step-nav,
+  .mobile-result {
+    display: none !important;
+  }
+
+  .step-body[hidden] {
+    display: block !important;
+  }
 }
 
 .check-row {

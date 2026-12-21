@@ -17,25 +17,45 @@
       <a class="wordmark" href="./">100<span>y</span></a>
       <p class="tagline">The Hundred-Year Planner</p>
     </div>
-    <p class="privacy">Runs in your browser · no account, no server</p>
+    <div class="header-right">
+      <div class="preset-field">
+        <label for="presetSelect">Preset</label>
+        <select id="presetSelect">
+          <option value="custom" selected>Custom</option>
+          <option value="india">India</option>
+          <option value="united-states">United States</option>
+          <option value="eurozone">Eurozone</option>
+          <option value="united-kingdom">United Kingdom</option>
+        </select>
+      </div>
+      <p class="privacy">Runs in your browser · no account, no server</p>
+    </div>
   </header>
 
   <main class="layout">
-    <aside class="form-card" aria-label="Plan inputs">
-      <form id="plannerForm" autocomplete="off">
-        <div class="field preset-field">
-          <label for="presetSelect">Load a preset</label>
-          <select id="presetSelect" name="presetSelect">
-            <option value="custom" selected>Custom</option>
-            <option value="india">India</option>
-            <option value="united-states">United States</option>
-            <option value="eurozone">Eurozone</option>
-            <option value="united-kingdom">United Kingdom</option>
-          </select>
-        </div>
+    <div class="mobile-result" id="mobileResult">
+      <span class="mobile-corpus" id="mobileCorpus">–</span>
+      <span class="mobile-note" id="mobileCorpusNote"></span>
+    </div>
 
-        <fieldset>
-          <legend>About you</legend>
+    <aside class="form-card" aria-label="Plan inputs">
+      <nav class="step-nav" aria-label="Plan steps">
+        <button type="button" class="step-nav-btn is-active" data-step="step-you" aria-current="step"><span class="step-num" aria-hidden="true">1</span>You &amp; goals</button>
+        <button type="button" class="step-nav-btn" data-step="step-money"><span class="step-num" aria-hidden="true">2</span>Money in &amp; out</button>
+        <button type="button" class="step-nav-btn" data-step="step-assumptions"><span class="step-num" aria-hidden="true">3</span>Assumptions</button>
+      </nav>
+
+      <form id="plannerForm" autocomplete="off">
+        <section class="step-panel" id="step-you" aria-labelledby="step-you-toggle">
+          <button type="button" class="step-toggle" id="step-you-toggle" data-step="step-you" aria-controls="step-you-body" aria-expanded="true">
+            <span class="step-num" aria-hidden="true">1</span>
+            <span class="step-toggle-text">
+              <span class="step-title">You &amp; goals</span>
+              <span class="step-summary" id="summaryYou"></span>
+            </span>
+            <span class="step-edit">Open</span>
+          </button>
+          <div class="step-body" id="step-you-body">
 
           <div class="field">
             <label for="retirementAge">Retire at age</label>
@@ -84,10 +104,19 @@
             </div>
             <p class="hint">From your partner's retirement age until their plan-until age, household spending rises by their share, and the plan runs to the later plan-until age. Inflation easing still follows your age.</p>
           </details>
-        </fieldset>
+          </div>
+        </section>
 
-        <fieldset>
-          <legend>Spending</legend>
+        <section class="step-panel" id="step-money" aria-labelledby="step-money-toggle">
+          <button type="button" class="step-toggle" id="step-money-toggle" data-step="step-money" aria-controls="step-money-body" aria-expanded="false">
+            <span class="step-num" aria-hidden="true">2</span>
+            <span class="step-toggle-text">
+              <span class="step-title">Money in &amp; out</span>
+              <span class="step-summary" id="summaryMoney"></span>
+            </span>
+            <span class="step-edit">Edit</span>
+          </button>
+          <div class="step-body" id="step-money-body" hidden>
 
           <div class="field">
             <div class="label-row">
@@ -102,10 +131,8 @@
             <input id="monthlyExpenses" name="monthlyExpenses" type="number" inputmode="numeric" min="0" step="1000" value="100000" />
             <p class="hint">Switching currency converts the amount at a rounded indicative rate — fine-tune the number afterwards.</p>
           </div>
-        </fieldset>
 
-        <fieldset>
-          <legend>Saving up to retirement</legend>
+          <h4 class="step-subhead">Saving up to retirement</h4>
 
           <div class="field">
             <label for="currentSavings">Savings today</label>
@@ -117,10 +144,9 @@
             <input id="monthlySavings" name="monthlySavings" type="number" inputmode="numeric" min="0" step="1000" value="0" />
             <p class="hint">Rises with inflation (constant in today's money) and grows at the bucket 3 return before retirement.</p>
           </div>
-        </fieldset>
 
-        <fieldset>
-          <legend>Other income &amp; one-offs</legend>
+          <details class="fold">
+            <summary>Other income &amp; one-offs <span class="fold-value" id="incomeSummary">none</span></summary>
 
           <div class="field">
             <label for="otherMonthlyIncome">Monthly income in retirement, today</label>
@@ -145,10 +171,22 @@
             <button type="button" id="addLumpBtn" class="ghost-button">Add one-off expense</button>
             <p class="hint">Amount in today's money, spent at that age — a home repair, wedding, medical bill.</p>
           </div>
-        </fieldset>
+          </details>
+          </div>
+        </section>
 
-        <fieldset>
-          <legend>Inflation</legend>
+        <section class="step-panel" id="step-assumptions" aria-labelledby="step-assumptions-toggle">
+          <button type="button" class="step-toggle" id="step-assumptions-toggle" data-step="step-assumptions" aria-controls="step-assumptions-body" aria-expanded="false">
+            <span class="step-num" aria-hidden="true">3</span>
+            <span class="step-toggle-text">
+              <span class="step-title">Assumptions</span>
+              <span class="step-summary" id="summaryAssumptions"></span>
+            </span>
+            <span class="step-edit">Edit</span>
+          </button>
+          <div class="step-body" id="step-assumptions-body" hidden>
+
+          <h4 class="step-subhead">Inflation</h4>
 
           <div class="field">
             <div class="label-row">
@@ -194,10 +232,8 @@
           </details>
 
           <p class="hint" id="inflationHint">&nbsp;</p>
-        </fieldset>
 
-        <fieldset>
-          <legend>Where the money lives</legend>
+          <h4 class="step-subhead">Where the money lives</h4>
 
           <div class="bucket bucket-1" title="Debt funds - covers the next few years of spending">
             <div class="label-row">
@@ -222,9 +258,6 @@
             </div>
             <input id="bucket3Return" name="bucket3Return" type="range" min="9" max="13" step="0.5" value="11" />
           </div>
-        </fieldset>
-
-        <div class="form-foot">
           <details class="fold">
             <summary>Bucket rules</summary>
             <div class="field-grid">
@@ -244,10 +277,11 @@
             <p class="hint">Values are in years of spending. Each bucket is kept at its target amount — at retirement, and whenever it drops below the refill threshold it is topped back up to that target (bucket 1 from bucket 2, then bucket 3; bucket 2 from bucket 3).</p>
           </details>
 
-          <button type="button" id="resetBtn" class="ghost-button">Reset</button>
-        </div>
-
-        <label class="check-row remember-row"><input type="checkbox" id="rememberPlan" name="rememberPlan" /> Remember this plan on this device (stored only in this browser)</label>
+          <div class="utility-row">
+            <button type="button" id="resetBtn" class="ghost-button">Reset plan</button>
+          </div>
+          </div>
+        </section>
       </form>
     </aside>
 
@@ -296,6 +330,7 @@
         <button type="button" id="downloadCsvBtn" class="ghost-button">Download CSV</button>
         <button type="button" id="saveScenarioBtn" class="ghost-button">Save scenario</button>
         <button type="button" id="printBtn" class="ghost-button">Print plan</button>
+        <label class="check-row remember-row"><input type="checkbox" id="rememberPlan" /> Remember on this device</label>
       </div>
 
       <article class="card scenario-card" id="scenarioCard" hidden>

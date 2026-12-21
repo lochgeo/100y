@@ -147,6 +147,12 @@ const els = {
   stressSummary: $('stressSummary'),
   stressCompare: $('stressCompare'),
   realTerms: $('realTerms'),
+  summaryYou: $('summaryYou'),
+  summaryMoney: $('summaryMoney'),
+  summaryAssumptions: $('summaryAssumptions'),
+  incomeSummary: $('incomeSummary'),
+  mobileCorpus: $('mobileCorpus'),
+  mobileCorpusNote: $('mobileCorpusNote'),
 };
 
 const currentYear = new Date().getFullYear();
@@ -298,6 +304,7 @@ function render() {
   els.partnerSummary.textContent = plan.includePartner
     ? `age ${plan.partnerCurrentAge} · to ${plan.partnerPlanUntilAge}`
     : 'not included';
+  renderStepSummaries(plan, inputs);
   const { taperStartAge, taperYears, steadyInflation } = plan.inflationInputs;
   els.inflationSummary.textContent =
     taperYears > 0
@@ -341,6 +348,11 @@ function renderHero(plan) {
     ? `${where} · about ${formatMoney(plan.todayMoneyEquivalent)} in today's money`
     : `${where} · try gentler assumptions`;
 
+  els.mobileCorpus.textContent = finite ? formatMoney(plan.requiredCorpus, { compact: true }) : 'Not reachable';
+  els.mobileCorpusNote.textContent = finite
+    ? `at ${plan.retirementAge} · ${formatMoney(plan.todayMoneyEquivalent, { compact: true })} today`
+    : 'try gentler assumptions';
+
   const chips = [];
   if (finite && plan.summary.survives) chips.push(chip(`Money lasts to ${plan.planUntilAge}`));
   else chips.push(chip(`Does not last to ${plan.planUntilAge}`, true));
@@ -350,6 +362,30 @@ function renderHero(plan) {
     chips.push(chip(`Last year's spend: ${formatMoney(plan.summary.lastExpense, { compact: true })}`));
   }
   els.heroChips.innerHTML = chips.join('');
+}
+
+function renderStepSummaries(plan, inputs) {
+  const fmt = (value) => formatMoney(value, { compact: true });
+
+  els.summaryYou.textContent =
+    `Retire ${plan.retirementAge} · until ${plan.planUntilAge} · ` +
+    `${plan.includePartner ? `partner age ${plan.partnerCurrentAge}` : 'no partner'}` +
+    `${plan.legacyAmount > 0 ? ` · leave ${fmt(plan.legacyAmount)}` : ''}`;
+
+  const moneyParts = [`Spend ${fmt(inputs.monthlyExpenses)}/mo`];
+  if (inputs.monthlySavings > 0) moneyParts.push(`saving ${fmt(inputs.monthlySavings)}/mo`);
+  if (inputs.otherMonthlyIncome > 0) moneyParts.push(`income ${fmt(inputs.otherMonthlyIncome)}/mo`);
+  if (inputs.lumpExpenses?.length) moneyParts.push(`${inputs.lumpExpenses.length} one-off${inputs.lumpExpenses.length === 1 ? '' : 's'}`);
+  els.summaryMoney.textContent = moneyParts.join(' · ');
+
+  els.summaryAssumptions.textContent =
+    `Inflation ${formatPercent(plan.inflationInputs.baseInflation)} · buckets ` +
+    `${formatPercent(inputs.bucket1Return)} / ${formatPercent(inputs.bucket2Return)} / ${formatPercent(inputs.bucket3Return)}`;
+
+  const incomeParts = [];
+  if (inputs.otherMonthlyIncome > 0) incomeParts.push(`${fmt(inputs.otherMonthlyIncome)}/mo, ${inputs.incomeStartAge}–${inputs.incomeEndAge}`);
+  if (inputs.lumpExpenses?.length) incomeParts.push(`${inputs.lumpExpenses.length} one-off${inputs.lumpExpenses.length === 1 ? '' : 's'}`);
+  els.incomeSummary.textContent = incomeParts.length ? incomeParts.join(' · ') : 'none';
 }
 
 function renderSavings(plan) {
@@ -1072,6 +1108,29 @@ function applyPreset(key) {
   render();
 }
 
+function selectStep(stepId) {
+  for (const toggle of document.querySelectorAll('.step-toggle')) {
+    const active = toggle.dataset.step === stepId;
+    toggle.setAttribute('aria-expanded', String(active));
+    const edit = toggle.querySelector('.step-edit');
+    if (edit) edit.textContent = active ? 'Open' : 'Edit';
+    const body = document.getElementById(`${toggle.dataset.step}-body`);
+    if (body) body.hidden = !active;
+  }
+  for (const button of document.querySelectorAll('.step-nav-btn')) {
+    const active = button.dataset.step === stepId;
+    button.classList.toggle('is-active', active);
+    if (active) button.setAttribute('aria-current', 'step');
+    else button.removeAttribute('aria-current');
+  }
+}
+
+function initSteps() {
+  for (const el of document.querySelectorAll('.step-nav-btn, .step-toggle')) {
+    el.addEventListener('click', () => selectStep(el.dataset.step));
+  }
+}
+
 function boot() {
   if (hasCharts) setupChartDefaults();
   else showChartFallbacks();
@@ -1086,6 +1145,8 @@ function boot() {
   if (fromHash) applyInputsToForm(fromHash);
 
   initTabs();
+  initSteps();
+  els.rememberPlan.addEventListener('change', render);
   els.form.addEventListener('input', (event) => {
     if (event.target !== els.presetSelect) els.presetSelect.value = 'custom';
     render();
