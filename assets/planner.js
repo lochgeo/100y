@@ -251,6 +251,12 @@ export function simulateDrawdown(corpus, config) {
   }
 
   const partnerFactorAt = (age) => (age >= partnerStartAge && age < partnerEndAge ? 1 + partnerExpenseShare : 1);
+  const inflationSource = inflationInputs ?? DEFAULT_INPUTS;
+  const healthcareExtraInflation = toFiniteNumber(
+    inflationSource.healthcareExtraInflation,
+    DEFAULT_INPUTS.healthcareExtraInflation,
+  );
+  const healthcareStartAge = toFiniteNumber(inflationSource.healthcareStartAge, DEFAULT_INPUTS.healthcareStartAge);
 
   let expense = Math.max(0, expenseAtRetirement);
   let income = Math.max(0, otherIncomeAtRetirement);
@@ -265,7 +271,7 @@ export function simulateDrawdown(corpus, config) {
   for (let i = 0; i < years; i++) {
     const age = startAge + i;
     const inflation = inflationAtAge(age, inflationInputs);
-    const expenseInflation = expenseInflationAtAge(age, inflationInputs);
+    const expenseInflation = inflation + (age >= healthcareStartAge ? healthcareExtraInflation : 0);
     const grossExpense = expense * partnerFactorAt(age);
     const lumpExpense = Math.max(0, lumpExpensesByAge[age] ?? 0);
     const incomeThisYear = age >= incomeStartAge && age < incomeEndAge ? income : 0;
